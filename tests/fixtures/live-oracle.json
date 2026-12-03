@@ -1,0 +1,156 @@
+{
+  "source": "Infinite Mac, original Shanghai 2.0, System 7.5.3, live CDP RAM dump",
+  "a5": 132564632,
+  "state": {
+    "tilesRemaining": 144,
+    "selState": 1,
+    "width": 41,
+    "height": 51,
+    "depth": 10,
+    "step": 10
+  },
+  "window": {
+    "portRect": [
+      0,
+      0,
+      441,
+      640
+    ],
+    "visRgn": [
+      0,
+      0,
+      441,
+      640
+    ],
+    "strucRgn": [
+      60,
+      79,
+      522,
+      722
+    ],
+    "contRgn": [
+      79,
+      80,
+      520,
+      720
+    ],
+    "screenPixMap": {
+      "rowBytes": 1024,
+      "bounds": [
+        -79,
+        -80,
+        689,
+        944
+      ],
+      "pixelSize": 8,
+      "cmpCount": 1,
+      "cmpSize": 8
+    }
+  },
+  "ports": {
+    "atlas": {
+      "width": 456,
+      "height": 723,
+      "pixelSize": 8
+    },
+    "tileShadow": {
+      "width": 116,
+      "height": 142,
+      "pixelSize": 8
+    }
+  },
+  "layout": {
+    "slotPosAddress": "A5-0x45A8",
+    "xbaseAddress": "A5-0x4272",
+    "ybaseAddress": "A5-0x41C0",
+    "slotPosCount": 144,
+    "matchesStatic": true,
+    "centerPosition": 88,
+    "centerBase": [
+      263,
+      193
+    ],
+    "matchedOrigins": 20
+  },
+  "sprite": {
+    "source": "color-port1 coloured copy, atlas rows 5..9",
+    "colouredRowOffset": 5,
+    "colouredYOffset": 1,
+    "width": 49,
+    "height": 60,
+    "faceX": 8,
+    "faceY": 2,
+    "exteriorPixels": 76,
+    "shadowPatchPixels": 36,
+    "referenceFace": 12,
+    "referenceDiffs": 0
+  },
+  "boardGreen": [
+    0,
+    136,
+    0
+  ],
+  "shadow": {
+    "color": [
+      25,
+      63,
+      0
+    ],
+    "width": 40,
+    "height": 10,
+    "slant": 1,
+    "pixels": 355,
+    "offsetY": 61,
+    "initialLayer": "images/shadow-initial.png",
+    "initialLayerPixels": 10476,
+    "initialWidth": 640,
+    "initialHeight": 441
+  },
+  "selection": {
+    "face": {
+      "from": [
+        255,
+        252,
+        216
+      ],
+      "to": [
+        107,
+        225,
+        255
+      ],
+      "count": 1750
+    },
+    "bevel": {
+      "from": [
+        201,
+        193,
+        164
+      ],
+      "to": [
+        0,
+        153,
+        204
+      ],
+      "count": 312
+    },
+    "white": {
+      "from": [
+        255,
+        255,
+        255
+      ],
+      "to": [
+        0,
+        153,
+        204
+      ],
+      "count": 4
+    },
+    "bbox": [
+      87,
+      264,
+      134,
+      321
+    ]
+  }
+}
