@@ -1869,6 +1869,83 @@ try {
   );
   await sidePage.close();
 
+  // Mobile bezel (phones run in landscape).
+  const mobilePage = await browser.newPage({
+    viewport: { width: 844, height: 390 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  mobilePage.on('pageerror', (e) => errors.push(String(e)));
+  await mobilePage.goto(origin, { waitUntil: 'networkidle' });
+  await mobilePage.waitForSelector('#loading-overlay', { state: 'detached', timeout: 10000 });
+  check('mobile bezel is visible', await mobilePage.locator('.mobile-controls').isVisible());
+  check(
+    'mobile game fills the container above the bezel',
+    await mobilePage.evaluate(() => {
+      const container = document.querySelector('.main-container').getBoundingClientRect();
+      const wrapper = document.querySelector('.game-wrapper').getBoundingClientRect();
+      return Math.abs(container.height - wrapper.height) <= 1;
+    }),
+  );
+  check(
+    'landscape phones do not show the rotate prompt',
+    await mobilePage.evaluate(
+      () => getComputedStyle(document.getElementById('orientation-prompt')).display === 'none',
+    ),
+  );
+  check(
+    'mobile undo and menu buttons are visible',
+    (await mobilePage.locator('#mobileUndo').isVisible()) &&
+      (await mobilePage.locator('#mobileMenu').isVisible()),
+  );
+  const mobileMenuBox = await mobilePage.locator('#mobileMenu').boundingBox();
+  const mobileUndoBox = await mobilePage.locator('#mobileUndo').boundingBox();
+  check(
+    'mobile menu sits left of undo',
+    !!mobileMenuBox && !!mobileUndoBox && mobileMenuBox.x < mobileUndoBox.x,
+  );
+  await mobilePage.locator('#mobileMenu').click();
+  check(
+    'mobile menu opens the side panel',
+    await mobilePage.evaluate(() => document.body.classList.contains('mobile-controls-expanded')),
+  );
+  check(
+    'mobile menu keeps the desktop width',
+    (await mobilePage.evaluate(
+      () => document.querySelector('.side-panel').getBoundingClientRect().width,
+    )) === 180,
+  );
+  await mobilePage.touchscreen.tap(10, 10);
+  await mobilePage.waitForTimeout(400);
+  check(
+    'tapping the board closes the mobile menu',
+    !(await mobilePage.evaluate(() => document.body.classList.contains('mobile-controls-expanded'))),
+  );
+  await mobilePage.close();
+
+  // Landscape-only phone mode.
+  const portraitPage = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  portraitPage.on('pageerror', (e) => errors.push(String(e)));
+  await portraitPage.goto(origin, { waitUntil: 'networkidle' });
+  await portraitPage.waitForSelector('#loading-overlay', { state: 'detached', timeout: 10000 });
+  check(
+    'portrait phones ask for landscape',
+    await portraitPage.evaluate(
+      () => getComputedStyle(document.getElementById('orientation-prompt')).display === 'flex',
+    ),
+  );
+  check(
+    'the game is hidden in portrait',
+    await portraitPage.evaluate(
+      () => getComputedStyle(document.getElementById('app')).visibility === 'hidden',
+    ),
+  );
+  await portraitPage.close();
+
   // PWA basics.
   const manifest = await page.evaluate(async () => {
     const r = await fetch('manifest.webmanifest');

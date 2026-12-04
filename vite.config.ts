@@ -15,7 +15,7 @@ export default defineConfig({
         short_name: 'Shanghai',
         description: 'Shanghai 2.0 — accurate browser port of the 1989 Macintosh classic',
         display: 'standalone',
-        orientation: 'any',
+        orientation: 'landscape',
         background_color: '#000000',
         theme_color: '#000000',
         icons: [
@@ -24,7 +24,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,ico,webmanifest,ttf}'],
+        globPatterns: ['**/*.{js,css,html,png,ico,webmanifest,ttf,svg}'],
         globIgnores: ['audio/**'],
         runtimeCaching: [
           {

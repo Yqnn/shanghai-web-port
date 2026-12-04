@@ -8,6 +8,10 @@
     />
     <title>Shanghai 2.0</title>
     <meta name="theme-color" content="#000000" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-title" content="Shanghai" />
     <meta
       name="description"
       content="Shanghai 2.0 — an accurate browser port of the 1989 Activision Macintosh game."
@@ -58,10 +62,15 @@
         visibility: hidden;
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-CPDCTvQw.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DDKWwztw.css">
+    <script type="module" crossorigin src="./assets/index-vIb625xj.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CwQKINDe.css">
   <link rel="manifest" href="./manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="./registerSW.js"></script></head>
   <body class="booting">
+    <div id="orientation-prompt" role="alert">
+      <div class="orientation-prompt-icon" aria-hidden="true"></div>
+      <p>Rotate your device to landscape mode to play Shanghai.</p>
+    </div>
+
     <div id="loading-overlay">
       <div class="loading-title">SHANGHAI</div>
       <div class="loading-bar"><i id="loadingProgress"></i></div>
@@ -87,6 +96,14 @@
           </button>
         </div>
       </div>
+    </div>
+
+    <div class="mobile-controls" id="mobileControls">
+      <div class="mobile-controls-inner">
+        <button type="button" id="mobileMenu" class="mobile-btn mobile-btn-text">Menu</button>
+        <button type="button" id="mobileUndo" class="mobile-btn mobile-btn-text">Undo</button>
+      </div>
+      <div id="deadArea"></div>
     </div>
 
     <div class="side-panel-wrapper" id="sidePanelWrapper">
