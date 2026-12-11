@@ -7,6 +7,10 @@
   font-style: normal;
 }
 
+:root {
+  --mobile-bezel-height: 70px;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -144,6 +148,7 @@ body.menu-hidden .main-container {
   bottom: 0;
   width: 30px;
   overflow-x: hidden;
+  z-index: 300;
 }
 
 
@@ -1001,6 +1006,13 @@ input[type='radio']:focus-visible {
   min-height: 0;
   overflow-y: auto;
   padding: 12px;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.side-panel-scroll * {
+  touch-action: pan-y;
 }
 .footer {
   position: static;
@@ -1017,4 +1029,217 @@ input[type='radio']:focus-visible {
   display: flex;
   gap: 6px;
   align-items: center;
+}
+
+
+/* -------------------------------------------------------------------------
+   Mobile bezel
+   ------------------------------------------------------------------------- */
+
+.mobile-controls {
+  display: none;
+}
+
+@media (max-width: 768px), (hover: none) and (max-width: 1024px) {
+  .main-container,
+  body.menu-hidden .main-container {
+    position: fixed;
+    top: 0;
+    bottom: var(--mobile-bezel-height);
+    left: 0;
+    right: 0;
+    height: calc(100dvh - var(--mobile-bezel-height));
+    align-items: flex-start;
+    margin-right: 0;
+    max-width: 100vw;
+  }
+
+  .game-wrapper {
+    max-width: 100%;
+    max-height: 100%;
+    margin: 0 auto;
+  }
+
+  #gameCanvas {
+    max-width: 100%;
+  }
+
+  .side-panel-wrapper {
+    width: auto;
+  }
+
+  .side-panel-wrapper::after {
+    display: none !important;
+  }
+
+  .side-panel-wrapper .side-panel,
+  .side-panel-wrapper.collapsed .side-panel,
+  .side-panel-wrapper.collapsed-interactive.menu-peek .side-panel {
+    transform: translateX(calc(100% + 20px));
+    pointer-events: none;
+  }
+
+  body.mobile-controls-expanded .side-panel-wrapper .side-panel,
+  body.mobile-controls-expanded .side-panel-wrapper.collapsed .side-panel,
+  body.mobile-controls-expanded
+    .side-panel-wrapper.collapsed-interactive.menu-peek
+    .side-panel {
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+
+  .dialog-overlay,
+  body.menu-hidden .dialog-overlay {
+    padding-right: 0;
+  }
+
+  .mobile-controls {
+    display: block;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: var(--mobile-bezel-height);
+    border-image:
+      url('/ui/border-top.svg') 84% 40% 4% 40% / 42px 40px 2px 40px /
+      42px 0 0 0;
+    background: radial-gradient(
+      ellipse farthest-side at 80% 100%,
+      #666666,
+      #444444
+    );
+    z-index: 150;
+  }
+
+  .mobile-controls-inner {
+    position: absolute;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    left: 0;
+    right: 0;
+    top: 0;
+  }
+
+  .mobile-btn {
+    width: 70px;
+    height: 30px;
+    border-radius: 15px;
+    background-color: white;
+    border: none;
+    opacity: 0.7;
+    position: absolute;
+    box-shadow: 0 2px 7px 0 rgba(0, 0, 0, 0.5);
+    font-size: 12px;
+    font-weight: bold;
+    color: #000000;
+    user-select: none;
+  }
+
+  .mobile-btn-text {
+    width: 76px;
+    white-space: nowrap;
+  }
+
+  .mobile-btn:disabled {
+    opacity: 0.35;
+  }
+
+  #deadArea {
+    height: env(safe-area-inset-bottom);
+    bottom: 0;
+    left: 0;
+    right: 0;
+    position: absolute;
+  }
+
+  #mobileMenu {
+    left: calc(50% - 43px);
+    transform: translateX(-50%);
+    bottom: 0;
+  }
+
+  #mobileUndo {
+    left: calc(50% + 43px);
+    transform: translateX(-50%);
+    bottom: 0;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Landscape-only mobile mode
+   ------------------------------------------------------------------------- */
+
+#orientation-prompt {
+  display: none;
+}
+
+@media (orientation: portrait) and (max-width: 1024px) and (hover: none) {
+  #app,
+  .side-panel-wrapper,
+  .mobile-controls {
+    visibility: hidden;
+  }
+
+  #orientation-prompt {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 24px;
+    background: #000000;
+    color: #ffffff;
+    font-family: 'Charcoal', Geneva, 'Lucida Grande', Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  .orientation-prompt-icon {
+    width: 94px;
+    height: 52px;
+    border: 3px solid #ffffff;
+    border-radius: 10px;
+    position: relative;
+    animation: orientation-rotate 1.8s ease-in-out infinite;
+  }
+
+  .orientation-prompt-icon::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 6px;
+    width: 16px;
+    height: 3px;
+    border-radius: 2px;
+    background: #ffffff;
+    transform: translateX(-50%);
+  }
+
+  @keyframes orientation-rotate {
+    0%,
+    20% {
+      transform: rotate(-90deg);
+    }
+    60%,
+    100% {
+      transform: rotate(0deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orientation-prompt-icon {
+      animation: none;
+    }
+  }
+}
+
+/* Landscape iOS leaves the home-indicator area at the bottom; lift the
+   mobile buttons a little so they do not sit against it. */
+@media (orientation: landscape) {
+  .mobile-controls-inner {
+    bottom: max(32px, env(safe-area-inset-bottom));
+  }
 }

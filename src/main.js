@@ -74,15 +74,27 @@ function resize() {
   const wrap = document.querySelector('.game-wrapper');
   const panel = $('sidePanelWrapper');
   const collapsed = panel?.classList.contains('collapsed');
-  const availW = Math.max(240, window.innerWidth - (collapsed ? 40 : 220));
-  const availH = Math.max(200, window.innerHeight - 40);
+  const container = document.querySelector('.main-container');
+  const mobile = window.matchMedia(
+    '(max-width: 768px), (hover: none) and (max-width: 1024px)',
+  ).matches;
+  const availW = mobile
+    ? Math.floor(container?.clientWidth || window.innerWidth)
+    : Math.max(240, window.innerWidth - (collapsed ? 40 : 220));
+  // On mobile the container already excludes the bottom bezel; let the board
+  // use its full height instead of reserving a desktop margin.
+  const availH = mobile
+    ? Math.max(200, Math.floor(container?.clientHeight || window.innerHeight - 70))
+    : Math.max(200, window.innerHeight - 40);
   const logicalW = canvas.width || 640;
   const logicalH = canvas.height || 480;
   const maxScale = Math.min(availW / logicalW, availH / logicalH);
-  // Whole and half steps only: 1x and 2x are pixel-perfect, 1.5x is the
-  // largest fitting step on narrow desktops.
-  const scale =
-    maxScale >= 2
+  // Whole and half steps only on desktop: 1x and 2x are pixel-perfect, 1.5x
+  // is the largest fitting step on narrow desktops. Mobile scales continuously
+  // so the canvas fills the space above the bezel.
+  const scale = mobile
+    ? Math.max(0.35, maxScale)
+    : maxScale >= 2
       ? Math.floor(maxScale)
       : maxScale >= 1.5
         ? 1.5
@@ -100,6 +112,19 @@ function resize() {
     wrap.style.maxWidth = '100%';
     updateBoardScale();
   }
+}
+
+let resizeTimer = 0;
+let lateResizeTimer = 0;
+
+function scheduleResize() {
+  resize();
+  window.clearTimeout(resizeTimer);
+  window.clearTimeout(lateResizeTimer);
+  // iOS reports the new viewport before the safe-area and layout settle after
+  // a rotation. Re-run once the PWA has finished relaying out.
+  resizeTimer = window.setTimeout(resize, 150);
+  lateResizeTimer = window.setTimeout(resize, 600);
 }
 
 function updateBoardScale() {
@@ -129,6 +154,21 @@ function setMenuPeek(peek) {
     !!peek && panel.classList.contains('collapsed-interactive'),
   );
   syncMenuReservation();
+}
+
+function closeMobileMenu() {
+  document.body.classList.remove('mobile-controls-expanded');
+}
+
+// Best-effort landscape lock. Android honours this in an installed PWA; iOS
+// Safari does not expose screen.orientation.lock, so the portrait prompt
+// below is the fallback there.
+function requestLandscapeLock() {
+  const orientation = window.screen && window.screen.orientation;
+  if (!orientation || typeof orientation.lock !== 'function') return;
+  orientation.lock('landscape').catch(() => {
+    // Locking needs fullscreen or an installed app; ignore rejection.
+  });
 }
 
 function setMenuCollapsed(collapsed) {
@@ -224,6 +264,7 @@ function newGame(mode, opts = {}) {
   $('undoBtn').disabled = true;
   localStorage.removeItem(SAVE_KEY);
   setMenuCollapsed(true);
+  closeMobileMenu();
   sound.restartMusic();
   onGameChange(game);
 }
@@ -242,6 +283,7 @@ function resumeGame() {
   renderer.flashSlot = 0;
   game.setPaused(false);
   setMenuCollapsed(true);
+  closeMobileMenu();
   // Resuming never autoplays music; only a newly started game does.
   onGameChange(game);
   return true;
@@ -485,6 +527,7 @@ function updateControls() {
       'boardRemoveBtn',
       'showNextBtn',
       'cancelHintBtn',
+      'mobileUndo',
     ]) {
       $(id).disabled = true;
     }
@@ -495,6 +538,7 @@ function updateControls() {
   const limited =
     !game.over && (game.mode === MODES.TOURNAMENT || game.mode === MODES.CHALLENGE);
   $('undoBtn').disabled = game.history.length === 0 || limited || game.over;
+  $('mobileUndo').disabled = $('undoBtn').disabled;
   $('hintBtn').disabled = limited || game.over || game.won || hintMode;
   $('startOverBtn').disabled = limited || game.over;
   const canRemove = !!game.pairReady && !game.over && !hintMode;
@@ -1286,6 +1330,23 @@ function setToggleButton(button, state, on) {
 
 function wireUi() {
   $('startBtn').addEventListener('click', beginGame);
+  $('mobileUndo').addEventListener('click', () => {
+    undo();
+    closeMobileMenu();
+  });
+  $('mobileMenu').addEventListener('click', () => {
+    document.body.classList.toggle('mobile-controls-expanded');
+  });
+  document.addEventListener(
+    'touchstart',
+    (e) => {
+      const target = e.target;
+      if (!target || typeof target.closest !== 'function') return;
+      if (target.closest('.side-panel') || target.closest('#mobileMenu')) return;
+      closeMobileMenu();
+    },
+    { capture: true },
+  );
   $('boardRemoveBtn').addEventListener('click', confirmRemove);
   $('showNextBtn').addEventListener('click', showNextHint);
   $('cancelHintBtn').addEventListener('click', cancelHintMode);
@@ -1402,7 +1463,14 @@ function wireUi() {
   if (typeof window.ResizeObserver !== 'undefined') {
     new window.ResizeObserver(updateBoardScale).observe(canvas);
   }
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', scheduleResize);
+  window.addEventListener('orientationchange', scheduleResize);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', scheduleResize);
+  }
+  if (window.screen?.orientation?.addEventListener) {
+    window.screen.orientation.addEventListener('change', scheduleResize);
+  }
   window.addEventListener('beforeunload', saveGame);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) saveGame();
@@ -1428,6 +1496,11 @@ async function boot() {
     renderer.background = settings.background;
   }
   wireUi();
+  requestLandscapeLock();
+  document.addEventListener('pointerdown', requestLandscapeLock, { once: true });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) requestLandscapeLock();
+  });
   renderer.shadows = true;
   const restored = restoreGame();
   if (restored) {
