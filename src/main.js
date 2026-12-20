@@ -81,17 +81,17 @@ function resize() {
   const availW = mobile
     ? Math.floor(container?.clientWidth || window.innerWidth)
     : Math.max(240, window.innerWidth - (collapsed ? 40 : 220));
-  // On mobile the container already excludes the bottom bezel; let the board
-  // use its full height instead of reserving a desktop margin.
+  // On mobile the container fills the viewport; let the board use its full
+  // height instead of reserving a desktop margin.
   const availH = mobile
-    ? Math.max(200, Math.floor(container?.clientHeight || window.innerHeight - 70))
+    ? Math.max(200, Math.floor(container?.clientHeight || window.innerHeight))
     : Math.max(200, window.innerHeight - 40);
   const logicalW = canvas.width || 640;
   const logicalH = canvas.height || 480;
   const maxScale = Math.min(availW / logicalW, availH / logicalH);
   // Whole and half steps only on desktop: 1x and 2x are pixel-perfect, 1.5x
   // is the largest fitting step on narrow desktops. Mobile scales continuously
-  // so the canvas fills the space above the bezel.
+  // so the canvas fills the available viewport.
   const scale = mobile
     ? Math.max(0.35, maxScale)
     : maxScale >= 2
@@ -158,17 +158,6 @@ function setMenuPeek(peek) {
 
 function closeMobileMenu() {
   document.body.classList.remove('mobile-controls-expanded');
-}
-
-// Best-effort landscape lock. Android honours this in an installed PWA; iOS
-// Safari does not expose screen.orientation.lock, so the portrait prompt
-// below is the fallback there.
-function requestLandscapeLock() {
-  const orientation = window.screen && window.screen.orientation;
-  if (!orientation || typeof orientation.lock !== 'function') return;
-  orientation.lock('landscape').catch(() => {
-    // Locking needs fullscreen or an installed app; ignore rejection.
-  });
 }
 
 function setMenuCollapsed(collapsed) {
@@ -561,6 +550,8 @@ function boardMessageLines() {
 
 function updateBoardUi() {
   const title = renderer.showTitle || !game || renderer.victoryActive;
+  document.documentElement.classList.toggle('welcome-screen', renderer.showTitle);
+  document.body.classList.toggle('welcome-screen', renderer.showTitle);
   $('boardControls').hidden = title;
   if (title) {
     renderer.setMessage(null);
@@ -1496,11 +1487,6 @@ async function boot() {
     renderer.background = settings.background;
   }
   wireUi();
-  requestLandscapeLock();
-  document.addEventListener('pointerdown', requestLandscapeLock, { once: true });
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) requestLandscapeLock();
-  });
   renderer.shadows = true;
   const restored = restoreGame();
   if (restored) {

@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
     <title>Shanghai 2.0</title>
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#00a700" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
@@ -23,7 +23,7 @@
       body {
         margin: 0;
         padding: 0;
-        background: #000;
+        background: #00a700;
         color: #000;
         overflow: hidden;
       }
@@ -36,7 +36,7 @@
         align-items: center;
         justify-content: center;
         gap: 18px;
-        background: #000;
+        background: #00a700;
         color: #fff;
         font-family: Charcoal, monospace;
       }
@@ -64,11 +64,6 @@
     </style>
   </head>
   <body class="booting">
-    <div id="orientation-prompt" role="alert">
-      <div class="orientation-prompt-icon" aria-hidden="true"></div>
-      <p>Rotate your device to landscape mode to play Shanghai.</p>
-    </div>
-
     <div id="loading-overlay">
       <div class="loading-title">SHANGHAI</div>
       <div class="loading-bar"><i id="loadingProgress"></i></div>
@@ -101,7 +96,6 @@
         <button type="button" id="mobileMenu" class="mobile-btn mobile-btn-text">Menu</button>
         <button type="button" id="mobileUndo" class="mobile-btn mobile-btn-text">Undo</button>
       </div>
-      <div id="deadArea"></div>
     </div>
 
     <div class="side-panel-wrapper" id="sidePanelWrapper">

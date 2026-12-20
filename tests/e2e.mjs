@@ -68,9 +68,21 @@ try {
     return { background: style.backgroundColor, shadow: style.boxShadow };
   });
   check(
-    'canvas has no pale backdrop (Safari half-pixel hairline)',
-    canvasSurface.background === 'rgba(0, 0, 0, 0)' && canvasSurface.shadow !== 'none',
+    'canvas has no pale backdrop or drop shadow',
+    canvasSurface.background === 'rgba(0, 0, 0, 0)' && canvasSurface.shadow === 'none',
     JSON.stringify(canvasSurface),
+  );
+  const welcomeBackdrop = await page.evaluate(() => ({
+    html: getComputedStyle(document.documentElement).backgroundColor,
+    body: getComputedStyle(document.body).backgroundColor,
+    classed: document.body.classList.contains('welcome-screen'),
+  }));
+  check(
+    'welcome screen uses a black backdrop',
+    welcomeBackdrop.html === 'rgb(0, 0, 0)' &&
+      welcomeBackdrop.body === 'rgb(0, 0, 0)' &&
+      welcomeBackdrop.classed,
+    JSON.stringify(welcomeBackdrop),
   );
   await page.screenshot({ path: 'tests/shot-title.png' });
 
@@ -85,6 +97,18 @@ try {
   }));
   check('new game has 144 tiles', info.remaining === 144, JSON.stringify(info));
   check('new game has moves', info.moves > 0, JSON.stringify(info));
+  const boardBackdrop = await page.evaluate(() => ({
+    html: getComputedStyle(document.documentElement).backgroundColor,
+    body: getComputedStyle(document.body).backgroundColor,
+    classed: document.body.classList.contains('welcome-screen'),
+  }));
+  check(
+    'game board uses the green backdrop',
+    boardBackdrop.html === 'rgb(0, 167, 0)' &&
+      boardBackdrop.body === 'rgb(0, 167, 0)' &&
+      !boardBackdrop.classed,
+    JSON.stringify(boardBackdrop),
+  );
   const portOnly = await page.evaluate(() => {
     const r = window.__shanghai.renderer;
     return {
@@ -164,7 +188,7 @@ try {
       collapsed: wrapper.classList.contains('collapsed'),
       interactive: wrapper.classList.contains('collapsed-interactive'),
       transform: getComputedStyle(panel).transform,
-      removed: ['collapseBtn', 'hud', 'layoutSelect', 'shadowsBtn', 'centerBtn', 'mobileControls', 'mobileHud', 'messagesBtn', 'lookBtn', 'removeBtn', 'highScoresBtn', 'difficultySelect', 'timeLimitSelect', 'peekBtn', 'clicksBtn']
+      removed: ['collapseBtn', 'hud', 'layoutSelect', 'shadowsBtn', 'centerBtn', 'mobileHud', 'messagesBtn', 'lookBtn', 'removeBtn', 'highScoresBtn', 'difficultySelect', 'timeLimitSelect', 'peekBtn', 'clicksBtn']
         .map((id) => document.getElementById(id))
         .filter(Boolean).length,
       shadows: window.__shanghai.renderer.shadows,
@@ -1869,7 +1893,7 @@ try {
   );
   await sidePage.close();
 
-  // Mobile bezel (phones run in landscape).
+  // Mobile layout: full-height landscape board and top-left controls.
   const mobilePage = await browser.newPage({
     viewport: { width: 844, height: 390 },
     hasTouch: true,
@@ -1878,20 +1902,37 @@ try {
   mobilePage.on('pageerror', (e) => errors.push(String(e)));
   await mobilePage.goto(origin, { waitUntil: 'networkidle' });
   await mobilePage.waitForSelector('#loading-overlay', { state: 'detached', timeout: 10000 });
-  check('mobile bezel is visible', await mobilePage.locator('.mobile-controls').isVisible());
+  check('mobile controls are visible', await mobilePage.locator('.mobile-controls').isVisible());
+  const mobileLayout = await mobilePage.evaluate(() => {
+    const container = document.querySelector('.main-container').getBoundingClientRect();
+    const wrapper = document.querySelector('.game-wrapper').getBoundingClientRect();
+    return {
+      viewportH: window.innerHeight,
+      containerTop: container.top,
+      containerBottom: container.bottom,
+      wrapperTop: wrapper.top,
+      wrapperBottom: wrapper.bottom,
+      wrapperH: wrapper.height,
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+      hasPrompt: !!document.getElementById('orientation-prompt'),
+    };
+  });
   check(
-    'mobile game fills the container above the bezel',
-    await mobilePage.evaluate(() => {
-      const container = document.querySelector('.main-container').getBoundingClientRect();
-      const wrapper = document.querySelector('.game-wrapper').getBoundingClientRect();
-      return Math.abs(container.height - wrapper.height) <= 1;
-    }),
+    'rotate prompt is removed',
+    mobileLayout.hasPrompt === false,
+    JSON.stringify(mobileLayout),
   );
   check(
-    'landscape phones do not show the rotate prompt',
-    await mobilePage.evaluate(
-      () => getComputedStyle(document.getElementById('orientation-prompt')).display === 'none',
-    ),
+    'mobile welcome screen uses the black backdrop',
+    mobileLayout.bodyBg === 'rgb(0, 0, 0)',
+    mobileLayout.bodyBg,
+  );
+  check(
+    'mobile landscape game fills the viewport height',
+    Math.abs(mobileLayout.wrapperH - mobileLayout.viewportH) <= 1 &&
+      Math.abs(mobileLayout.wrapperTop - mobileLayout.containerTop) <= 1 &&
+      Math.abs(mobileLayout.wrapperBottom - mobileLayout.containerBottom) <= 1,
+    JSON.stringify(mobileLayout),
   );
   check(
     'mobile undo and menu buttons are visible',
@@ -1901,8 +1942,14 @@ try {
   const mobileMenuBox = await mobilePage.locator('#mobileMenu').boundingBox();
   const mobileUndoBox = await mobilePage.locator('#mobileUndo').boundingBox();
   check(
-    'mobile menu sits left of undo',
-    !!mobileMenuBox && !!mobileUndoBox && mobileMenuBox.x < mobileUndoBox.x,
+    'mobile menu and undo are stacked at the top left',
+    !!mobileMenuBox &&
+      !!mobileUndoBox &&
+      mobileMenuBox.x < 100 &&
+      mobileMenuBox.y < 100 &&
+      Math.abs(mobileMenuBox.x - mobileUndoBox.x) <= 1 &&
+      mobileMenuBox.y + mobileMenuBox.height < mobileUndoBox.y,
+    JSON.stringify({ mobileMenuBox, mobileUndoBox }),
   );
   await mobilePage.locator('#mobileMenu').click();
   check(
@@ -1911,9 +1958,7 @@ try {
   );
   check(
     'mobile menu keeps the desktop width',
-    (await mobilePage.evaluate(
-      () => document.querySelector('.side-panel').getBoundingClientRect().width,
-    )) === 180,
+    (await mobilePage.evaluate(() => document.querySelector('.side-panel').offsetWidth)) === 180,
   );
   await mobilePage.touchscreen.tap(10, 10);
   await mobilePage.waitForTimeout(400);
@@ -1923,7 +1968,7 @@ try {
   );
   await mobilePage.close();
 
-  // Landscape-only phone mode.
+  // Portrait phones use the same centred mobile layout.
   const portraitPage = await browser.newPage({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
@@ -1932,17 +1977,23 @@ try {
   portraitPage.on('pageerror', (e) => errors.push(String(e)));
   await portraitPage.goto(origin, { waitUntil: 'networkidle' });
   await portraitPage.waitForSelector('#loading-overlay', { state: 'detached', timeout: 10000 });
+  const portraitLayout = await portraitPage.evaluate(() => {
+    const container = document.querySelector('.main-container').getBoundingClientRect();
+    const wrapper = document.querySelector('.game-wrapper').getBoundingClientRect();
+    return {
+      visible: getComputedStyle(document.getElementById('app')).visibility === 'visible',
+      hasPrompt: !!document.getElementById('orientation-prompt'),
+      topGap: wrapper.top - container.top,
+      bottomGap: container.bottom - wrapper.bottom,
+    };
+  });
   check(
-    'portrait phones ask for landscape',
-    await portraitPage.evaluate(
-      () => getComputedStyle(document.getElementById('orientation-prompt')).display === 'flex',
-    ),
-  );
-  check(
-    'the game is hidden in portrait',
-    await portraitPage.evaluate(
-      () => getComputedStyle(document.getElementById('app')).visibility === 'hidden',
-    ),
+    'portrait phones show a vertically centred game without a rotate prompt',
+    portraitLayout.visible &&
+      portraitLayout.hasPrompt === false &&
+      portraitLayout.topGap > 100 &&
+      Math.abs(portraitLayout.topGap - portraitLayout.bottomGap) <= 1,
+    JSON.stringify(portraitLayout),
   );
   await portraitPage.close();
 
@@ -1951,7 +2002,15 @@ try {
     const r = await fetch('manifest.webmanifest');
     return r.ok ? await r.json() : null;
   });
-  check('manifest present', !!manifest && manifest.name === 'Shanghai 2.0', JSON.stringify(manifest));
+  check(
+    'manifest present with green theme and no forced orientation',
+    !!manifest &&
+      manifest.name === 'Shanghai 2.0' &&
+      manifest.background_color === '#00a700' &&
+      manifest.theme_color === '#00a700' &&
+      manifest.orientation === undefined,
+    JSON.stringify(manifest),
+  );
   const sw = await page.evaluate(async () => {
     const r = await fetch('sw.js');
     return r.ok;
