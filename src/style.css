@@ -577,8 +577,12 @@ kbd {
   /* No background colour: the canvas is fully painted.  Safari composites a
      half-pixel canvas position (odd viewport parity) against its CSS
      background, which produced a 1px white line on the left/top edge. */
-  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.6);
   cursor: crosshair;
+}
+
+html.welcome-screen,
+body.welcome-screen {
+  background: #000000;
 }
 
 /* Loading overlay is inline in index.html; make sure the game does not flash */

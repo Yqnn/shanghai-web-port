@@ -68,9 +68,21 @@ try {
     return { background: style.backgroundColor, shadow: style.boxShadow };
   });
   check(
-    'canvas has no pale backdrop (Safari half-pixel hairline)',
-    canvasSurface.background === 'rgba(0, 0, 0, 0)' && canvasSurface.shadow !== 'none',
+    'canvas has no pale backdrop or drop shadow',
+    canvasSurface.background === 'rgba(0, 0, 0, 0)' && canvasSurface.shadow === 'none',
     JSON.stringify(canvasSurface),
+  );
+  const welcomeBackdrop = await page.evaluate(() => ({
+    html: getComputedStyle(document.documentElement).backgroundColor,
+    body: getComputedStyle(document.body).backgroundColor,
+    classed: document.body.classList.contains('welcome-screen'),
+  }));
+  check(
+    'welcome screen uses a black backdrop',
+    welcomeBackdrop.html === 'rgb(0, 0, 0)' &&
+      welcomeBackdrop.body === 'rgb(0, 0, 0)' &&
+      welcomeBackdrop.classed,
+    JSON.stringify(welcomeBackdrop),
   );
   await page.screenshot({ path: 'tests/shot-title.png' });
 
@@ -85,6 +97,18 @@ try {
   }));
   check('new game has 144 tiles', info.remaining === 144, JSON.stringify(info));
   check('new game has moves', info.moves > 0, JSON.stringify(info));
+  const boardBackdrop = await page.evaluate(() => ({
+    html: getComputedStyle(document.documentElement).backgroundColor,
+    body: getComputedStyle(document.body).backgroundColor,
+    classed: document.body.classList.contains('welcome-screen'),
+  }));
+  check(
+    'game board uses the green backdrop',
+    boardBackdrop.html === 'rgb(0, 167, 0)' &&
+      boardBackdrop.body === 'rgb(0, 167, 0)' &&
+      !boardBackdrop.classed,
+    JSON.stringify(boardBackdrop),
+  );
   const portOnly = await page.evaluate(() => {
     const r = window.__shanghai.renderer;
     return {
@@ -1899,8 +1923,8 @@ try {
     JSON.stringify(mobileLayout),
   );
   check(
-    'page background uses the board green',
-    mobileLayout.bodyBg === 'rgb(0, 167, 0)',
+    'mobile welcome screen uses the black backdrop',
+    mobileLayout.bodyBg === 'rgb(0, 0, 0)',
     mobileLayout.bodyBg,
   );
   check(

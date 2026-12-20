@@ -550,6 +550,8 @@ function boardMessageLines() {
 
 function updateBoardUi() {
   const title = renderer.showTitle || !game || renderer.victoryActive;
+  document.documentElement.classList.toggle('welcome-screen', renderer.showTitle);
+  document.body.classList.toggle('welcome-screen', renderer.showTitle);
   $('boardControls').hidden = title;
   if (title) {
     renderer.setMessage(null);
