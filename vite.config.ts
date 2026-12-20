@@ -15,9 +15,8 @@ export default defineConfig({
         short_name: 'Shanghai',
         description: 'Shanghai 2.0 — accurate browser port of the 1989 Macintosh classic',
         display: 'standalone',
-        orientation: 'landscape',
-        background_color: '#000000',
-        theme_color: '#000000',
+        background_color: '#00a700',
+        theme_color: '#00a700',
         icons: [
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
